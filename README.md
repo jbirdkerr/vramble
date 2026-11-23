@@ -2,7 +2,11 @@
 
 NVIDIA GPU telemetry from NVML in a single Rust binary: a live terminal dashboard, a Prometheus exporter, and a SQLite recorder. It's for desktop workstations running Linux or WSL2, as something nicer than `watch nvidia-smi` and lighter than DCGM plus Grafana.
 
-The dashboard, on an RTX 5060 Ti under a CUDA load (WSL2):
+![vramble dashboard: two GPU panels with usage bars and sparklines, a process table, and the help popup](docs/tui.gif)
+
+*The dashboard against the built-in mock backend (`vramble --backend mock --mock-seed 1`), showing two GPUs, one power-capped. Regenerate it with `scripts/record-tui-gif.sh`.*
+
+On real hardware, an RTX 5060 Ti under a CUDA load (WSL2):
 
 ```text
  vramble  host: jk-desktop  driver 610.74  CUDA 13.3                                               22:32:05  1s
