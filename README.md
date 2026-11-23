@@ -2,7 +2,20 @@
 
 NVIDIA GPU telemetry from NVML in a single Rust binary: a live terminal dashboard, a Prometheus exporter, and a SQLite recorder. It's for desktop workstations running Linux or WSL2, as something nicer than `watch nvidia-smi` and lighter than DCGM plus Grafana.
 
-> Status: early development. The TUI, the exporter, `snapshot` and `check` work. The recorder and alerts are next.
+The dashboard, on an RTX 5060 Ti under a CUDA load (WSL2):
+
+```text
+ vramble  host: jk-desktop  driver 610.74  CUDA 13.3                                               22:32:05  1s
+┌ GPU 0  NVIDIA GeForce RTX 5060 Ti ───────────────────────────────────────────────────────────────────────────┐
+│Util  ████████████████████   99%                                     ▁████████████████████▇█████████████ util │
+│VRAM  ██████░░░░░░░░░░░░░░  2.5 / 8.0 GiB                            ▂▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▂▃▃▃▃▃▃▃▃▃▃▃▃▃ vram │
+│Temp  64°C   Power 121 / 180 W   Fan 34%                             ▄▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅ temp │
+│SM 2797 MHz   P0   Throttle: none                                    ▂▅▆▆▆▆▆▆▆▆▆▅▆▆▆▆▆▆▆▆▆▆▅▆▆▆▆▆▆▆▆▆▅▆▆ power│
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ PID      GPU  MEM      TYPE  NAME
+ 3272042  0    -        C     burn
+ q quit  ↑↓ select  s sort:mem  p pause  g gpu:all  ? help
+```
 
 ## Install
 
@@ -21,6 +34,9 @@ vramble check              # diagnose the NVML setup
 vramble snapshot           # one reading as a table
 vramble snapshot --json    # ... or JSON
 vramble snapshot --gpu 0 --no-procs
+vramble serve              # Prometheus exporter on :9393
+vramble record             # sample to SQLite every 5s
+vramble query --since 24h  # summarize what was recorded
 ```
 
 Exit codes: `0` OK, `1` runtime error, `2` usage error, `3` NVML unavailable.
@@ -58,6 +74,70 @@ Every GPU metric has the labels `gpu` (index), `uuid` and `name`. Units are base
 | `vramble_info` | gauge = 1 | `driver_version`, `cuda_version` |
 | `vramble_last_sample_timestamp_seconds` | gauge | (no GPU labels) |
 | `vramble_scrape_errors_total` | counter | (no GPU labels) |
+
+## Recording and querying
+
+```sh
+vramble record                                  # ~/.local/share/vramble/vramble.db, every 5s, keep 7d
+vramble record --db /var/lib/vramble/gpu.db --interval 10s --retention 30d
+vramble query --since 24h                       # min/avg/p95/max per GPU + top processes
+vramble query --since 1h --gpu 0 --json
+```
+
+```text
+Last 1h (1m11s of data)
+
+GPU 0  NVIDIA GeForce RTX 5060 Ti  (70 samples)
+             MIN      AVG      P95      MAX
+  util        0%      56%     100%     100%
+  vram   6.2 GiB  6.9 GiB  7.3 GiB  7.3 GiB
+  temp      38°C     50°C     60°C     60°C
+  power     17 W     72 W    118 W    120 W
+
+Top 5 processes by peak memory
+  PID      GPU  PEAK  SEEN   NAME
+  3241569  0    -     1m11s  ollama
+  3253000  0    -     11s    burn
+```
+
+SQLite runs in WAL mode, so `query` can read while `record` writes. A day at 5 s takes about 4 MB for two busy GPUs. Old rows are deleted at startup and every hour.
+
+## Alerts
+
+Rules in the config file run inside `serve`, `record` and the dashboard, where firing alerts appear in red in the footer. A rule moves OK → Pending → Firing once its condition has held for `for`. It clears only after the condition has been false for `for` again, so values hovering around the threshold don't flap. Actions run once when a rule fires and once when it resolves, never on every sample.
+
+```toml
+[[alerts]]
+name = "hot"
+metric = "temperature_c"      # see the list below
+op = ">"                      # ">" or "<"
+threshold = 83
+for = "30s"                   # default 0s
+gpu = 0                       # optional: an index or a list, e.g. [0, 1]
+action = { command = "notify-send 'GPU {gpu} hot: {value}C'" }
+```
+
+- **Actions:**
+  - `"log"` (the default) writes a warning to stderr.
+  - `{ command = "..." }` runs through `sh -c`. The placeholders `{rule}`, `{state}`, `{gpu}`, `{name}`, `{uuid}`, `{metric}`, `{value}` and `{threshold}` are filled in, and the same values are set as `VRAMBLE_ALERT_*` environment variables.
+  - `{ webhook = "https://..." }` POSTs a JSON body. Add `format = "text"` to send only the message as plain text.
+- **Metrics:** `util_gpu_pct`, `util_mem_pct`, `mem_used_bytes`, `mem_used_pct`, `temperature_c`, `power_w`, `fan_pct`, `clock_sm_mhz`, `clock_mem_mhz`, `ecc_corrected`, `ecc_uncorrected`, `throttled` (1 when throttled for any reason other than idle).
+
+### Push notifications with ntfy
+
+[ntfy](https://ntfy.sh) and Gotify accept a plain HTTP POST, so a text webhook is enough. vramble also sets a `Title` header, which ntfy shows as the notification title.
+
+```toml
+[[alerts]]
+name = "gpu-hot"
+metric = "temperature_c"
+op = ">"
+threshold = 83
+for = "1m"
+action = { webhook = "https://ntfy.sh/pick-a-long-random-topic", format = "text" }
+```
+
+Subscribe to the topic in the ntfy app. You'll get `[FIRING] gpu-hot: GPU 0 temperature_c = 86 (> 83 for 1m)`, and a matching `[RESOLVED]` once it cools down.
 
 ## Configuration
 

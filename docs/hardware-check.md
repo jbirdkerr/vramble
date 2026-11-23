@@ -56,3 +56,11 @@ Same machine. Release build, `vramble` in a 120×40 tmux pane, run for 11 minute
 - Idle cost at a 5 s interval with a scrape every 15 s: **0.008% CPU** (1 tick in 128 s). RSS was **30.4–30.9 MB**, flat over 5 minutes. About 26 MB of that is the WSL2 NVML driver; the same binary on the mock backend uses 4.5 MB. See DECISIONS.md.
 - systemd: `systemd-analyze verify` is clean apart from the binary not being installed yet. Run as a transient **user** unit with the unit's seccomp, W^X, filesystem and namespace restrictions, it sampled the GPU and stopped cleanly on SIGTERM. The system-level install with `DynamicUser` needed sudo, so the owner ran it (next bullet).
 - System unit installed by the owner with the commands from `deploy/vramble.service`: `active (running)`, `/healthz` returned `ok`, 0 restarts. Running as the dynamic user `vramble` with the full sandbox, it read the GPU (33°C, 13.1 W), reported `vramble_scrape_errors_total 0` and passed `promtool check metrics`. The cgroup reported 28.8 MB of memory.
+
+### 2026-11-22: desktop workstation, WSL2 (M4)
+
+- `vramble record --interval 1s` with two alert rules (`util_gpu_pct > 90 for 5s`, one with a `command` action and one with `log`). The run was 10 s idle, then about 37 s of CUDA load, then 25 s idle, then SIGTERM.
+  - Both rules fired **once**, 9 s after the load started (about 3 s of CUDA start-up plus the 5 s `for`). Both resolved **once**, 6 s after the load stopped (the 5 s `for` plus one tick). No repeats in between.
+  - `record` exited 0 on SIGTERM. The WAL was folded back on close, leaving one 20 KB `v.db` for 70 samples.
+- `vramble query --since 10m` reported 70 samples: util 0/56/100/100%, VRAM 6.2–7.3 GiB, temp 38–60°C, power 17–120 W. It listed `ollama` and the `burn` runs, with peak memory `-` because WSL2 has no per-process memory. `--json` returned the same data.
+- Database size: about 0.3 KB per sample on this single-GPU box. The synthetic 24 h test (2 GPUs, 3 processes, 5 s) comes to 3.9 MB, against the 50 MB target.

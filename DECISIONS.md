@@ -66,6 +66,31 @@ Each entry records where the build differs from or fills a gap in `spec.md`, and
 - **systemd unit:** `DynamicUser` plus `SupplementaryGroups=video` for `/dev/nvidia*`, and broad sandboxing (`ProtectSystem=strict`, `MemoryDenyWriteExecute`, empty capability set, address-family allowlist), with `MemoryMax=128M` as a guard rail. On WSL2 the GPU is `/dev/dxg`, which needs no group.
 - **Prometheus example:** `deploy/prometheus.yml` instead of the dropped DaemonSet. Its comment covers Prometheus in Docker, where `localhost` isn't the host and the target must be `host.docker.internal:9393`.
 
+## Recorder and query (M4)
+
+- **Schema matches the spec**, plus:
+  - a `gpus (gpu, uuid, name, mem_total)` table, so `query` can name GPUs;
+  - an index on `proc_samples(ts)`, so retention deletes don't scan the table;
+  - `PRAGMA user_version` for future migrations, so an older vramble refuses a newer database.
+- **Stored units:** `util` is a percentage (0–100), `mem_used` is bytes, `temp` is °C and `power` is W. Unsupported fields are NULL.
+- **Writes:** `INSERT OR REPLACE` on `(ts, gpu)`, one transaction per tick, WAL with `synchronous=NORMAL`. A dedicated writer thread owns the connection, so SQLite I/O never blocks the async runtime.
+- **Retention** runs at startup and then hourly, followed by `wal_checkpoint(TRUNCATE)` so disk use follows retention.
+- **Size:** a synthetic day at 5 s with 2 GPUs and 3 processes comes to 3.9 MB, covered by a unit test asserting < 50 MB.
+- **`query --since` defaults to `1h`**, and the window ends now. p95 uses the nearest-rank method and is computed in Rust, since SQLite has no percentile function.
+- **Top processes** are grouped by `(pid, name, gpu)` and ranked by peak memory. Processes with no memory data (WSL2) sort last, then by how long they were seen. In reports, durations are rounded to whole seconds.
+
+## Alerts (M4)
+
+- **Metric names** are the `GpuSample` field names, plus derived `mem_used_pct`, `ecc_corrected`, `ecc_uncorrected` and `throttled` (1 when any reason other than `gpu_idle` is active). An unknown metric lists the valid ones.
+- **`op`** is only `>` or `<`, as in the spec. `for` defaults to `0s`, which fires and resolves on the first sample. `gpu` takes an index or a list. `name` is optional and defaults to e.g. `temperature_c > 83`.
+- **Hysteresis is symmetric:** the same `for` applies on the way up and on the way down. A missing value (field unsupported) leaves the state unchanged instead of counting as "false".
+- **Evaluation runs on every sample**, so `for` is effectively rounded up to the command's interval.
+- **Alerts run in `serve`, `record` and `tui`.** The TUI shows firing alerts in red in the footer, and the `log` action's lines go to the TUI's log buffer like other logs.
+- **`log` writes both transitions at warn level**, so they show at the default log level.
+- **`command`** runs through `sh -c`. Besides the spec's `{gpu}`, `{metric}`, `{value}` and `{rule}`, it fills `{threshold}`, `{state}`, `{name}` and `{uuid}`, and sets `VRAMBLE_ALERT_*` env vars. Each action runs on its own thread, and failures are logged, never fatal.
+- **`webhook`** POSTs JSON: `rule, state, gpu, uuid, gpu_name, metric, op, threshold, value, for, timestamp, message`. It uses `ureq` with rustls and a 10 s timeout, with no retries. `format = "text"` sends only the message as `text/plain` with a `Title` header, which is what ntfy and Gotify display best (owner decision: no dedicated integration).
+- **MSRV 1.89.** rusqlite 0.40 bundles SQLite 3.53, which is affected by RUSTSEC-2026-0459 (uninitialized page-cache reads with a crafted `-wal` file). The fix is in rusqlite 0.41+, which needs Rust 1.89, so MSRV went from 1.88 to 1.89 rather than shipping the vulnerable SQLite.
+
 ## Dependencies and tooling
 
 - **`humantime` / `humantime-serde` replaced by `src/duration.rs`.** cargo-deny reports RUSTSEC-2026-0542 (humantime unmaintained, no fixed version). The parser is about 40 lines, handles `500ms`, `5s`, `1h30m`, `7d` and `1w`, and is unit tested. `config::duration_str` is the serde adapter that replaces `humantime-serde`.
