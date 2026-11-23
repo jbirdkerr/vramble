@@ -1,0 +1,25 @@
+---
+source: src/query.rs
+expression: "render_table(&s, \"1h\")"
+---
+Last 1h (15s of data)
+
+GPU 0  NVIDIA GeForce RTX 3090  (4 samples)
+             MIN       AVG       P95       MAX
+  util        0%       43%       88%       88%
+  vram   0.6 GiB  10.3 GiB  20.1 GiB  20.1 GiB
+  temp      52°C      62°C      71°C      71°C
+  power     31 W     183 W     321 W     321 W
+
+GPU 1  NVIDIA A2  (4 samples)
+             MIN      AVG       P95       MAX
+  util        0%      74%       99%       99%
+  vram   0.2 GiB  8.7 GiB  11.6 GiB  11.6 GiB
+  temp      63°C     78°C      86°C      86°C
+  power     18 W     49 W      60 W      60 W
+
+Top 5 processes by peak memory
+  PID    GPU  PEAK   SEEN  NAME
+  41233  0    18.2G  5s    python
+  52110  1    11.0G  10s   train.py
+  3021   0    612M   15s   Xorg

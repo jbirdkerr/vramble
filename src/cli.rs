@@ -179,9 +179,9 @@ pub struct QueryArgs {
     /// SQLite database path.
     #[arg(long, value_name = "PATH")]
     pub db: Option<PathBuf>,
-    /// Window to summarize, e.g. `1h`.
-    #[arg(long, value_parser = crate::duration::parse_arg, value_name = "DUR")]
-    pub since: Option<Duration>,
+    /// Window to summarize, ending now.
+    #[arg(long, value_parser = crate::duration::parse_arg, value_name = "DUR", default_value = "1h")]
+    pub since: Duration,
     #[command(flatten)]
     pub gpu: GpuArg,
     /// Print JSON.

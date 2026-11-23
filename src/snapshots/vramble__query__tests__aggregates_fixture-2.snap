@@ -1,0 +1,103 @@
+---
+source: src/query.rs
+expression: s
+---
+{
+  "since_ms": 900000,
+  "until_ms": 2000000,
+  "first_sample_ms": 1000000,
+  "last_sample_ms": 1015000,
+  "gpus": [
+    {
+      "gpu": 0,
+      "name": "NVIDIA GeForce RTX 3090",
+      "uuid": "GPU-00000000-1111-2222-3333-444444444444",
+      "samples": 4,
+      "util_pct": {
+        "min": 0.0,
+        "avg": 42.75,
+        "p95": 88.0,
+        "max": 88.0
+      },
+      "vram_used_bytes": {
+        "min": 671088640.0,
+        "avg": 11046119014.25,
+        "p95": 21582210662.0,
+        "max": 21582210662.0
+      },
+      "vram_total_bytes": 25769803776,
+      "temperature_c": {
+        "min": 52.0,
+        "avg": 62.25,
+        "p95": 71.0,
+        "max": 71.0
+      },
+      "power_w": {
+        "min": 31.2,
+        "avg": 183.02499999999998,
+        "p95": 321.0,
+        "max": 321.0
+      }
+    },
+    {
+      "gpu": 1,
+      "name": "NVIDIA A2",
+      "uuid": "GPU-55555555-6666-7777-8888-999999999999",
+      "samples": 4,
+      "util_pct": {
+        "min": 0.0,
+        "avg": 73.5,
+        "p95": 99.0,
+        "max": 99.0
+      },
+      "vram_used_bytes": {
+        "min": 188743680.0,
+        "avg": 9366405120.0,
+        "p95": 12478054400.0,
+        "max": 12478054400.0
+      },
+      "vram_total_bytes": 17179869184,
+      "temperature_c": {
+        "min": 63.0,
+        "avg": 78.5,
+        "p95": 86.0,
+        "max": 86.0
+      },
+      "power_w": {
+        "min": 18.4,
+        "avg": 49.45,
+        "p95": 60.0,
+        "max": 60.0
+      }
+    }
+  ],
+  "top_processes": [
+    {
+      "pid": 41233,
+      "name": "python",
+      "gpu": 0,
+      "peak_mem_bytes": 19541262336,
+      "samples": 2,
+      "first_seen_ms": 1000000,
+      "last_seen_ms": 1005000
+    },
+    {
+      "pid": 52110,
+      "name": "train.py",
+      "gpu": 1,
+      "peak_mem_bytes": 11811160064,
+      "samples": 3,
+      "first_seen_ms": 1000000,
+      "last_seen_ms": 1010000
+    },
+    {
+      "pid": 3021,
+      "name": "Xorg",
+      "gpu": 0,
+      "peak_mem_bytes": 641728512,
+      "samples": 4,
+      "first_seen_ms": 1000000,
+      "last_seen_ms": 1015000
+    }
+  ]
+}

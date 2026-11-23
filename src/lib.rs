@@ -14,6 +14,7 @@ pub mod error;
 pub mod logging;
 pub mod model;
 pub mod procs;
+pub mod query;
 pub mod render;
 pub mod sampler;
 pub mod sinks;

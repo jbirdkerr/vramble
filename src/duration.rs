@@ -80,9 +80,25 @@ pub fn format(d: Duration) -> String {
     out
 }
 
+/// Like [`format`], but rounded to whole seconds once `d` is at least a second.
+/// For reports, where `70943ms` would be noise: gives `1m11s`.
+pub fn format_rounded(d: Duration) -> String {
+    if d < Duration::from_secs(1) {
+        return format(d);
+    }
+    format(Duration::from_secs((d.as_millis() as u64 + 500) / 1000))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rounded_formatting() {
+        assert_eq!(format_rounded(Duration::from_millis(70_943)), "1m11s");
+        assert_eq!(format_rounded(Duration::from_millis(10_977)), "11s");
+        assert_eq!(format_rounded(Duration::from_millis(250)), "250ms");
+    }
 
     #[test]
     fn parses_single_units() {
