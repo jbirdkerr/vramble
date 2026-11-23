@@ -31,6 +31,8 @@ Guidance for AI agents working in this repository. For the user-facing overview,
 | `src/procs.rs` | PID to process name via `/proc`. |
 | `tests/` | End-to-end tests of the binary: `cli.rs`, `serve.rs`, `record.rs`. |
 | `deploy/` | Hardened systemd unit and a Prometheus scrape example. |
+| `scripts/record-tui-gif.sh` | Regenerates `docs/tui.gif` (tmux + asciinema + agg, mock backend). Rerun it after visible TUI changes. |
+| `.github/workflows/release.yml` | Tag `vX.Y.Z` (must equal the `Cargo.toml` version) to publish x86_64/aarch64 Linux tarballs. |
 
 ## Architecture rules
 
