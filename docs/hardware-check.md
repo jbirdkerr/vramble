@@ -10,10 +10,10 @@ vramble snapshot
 nvidia-smi --query-gpu=index,name,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw,power.limit,fan.speed,clocks.sm,clocks.mem,pstate,clocks_event_reasons.active --format=csv
 ```
 
-- [ ] `check` exits 0 and lists every GPU
-- [ ] Name, VRAM used/total, temperature, power/limit, fan, SM clock and pstate match `nvidia-smi` (utilization and power drift between calls)
-- [ ] Under a CUDA load, the process appears in `snapshot` with the right name
-- [ ] `vramble --nvml-lib /nope snapshot` exits 3 with a hint
+- [x] `check` exits 0 and lists every GPU
+- [x] Name, VRAM used/total, temperature, power/limit, fan, SM clock and pstate match `nvidia-smi` (utilization and power drift between calls)
+- [x] Under a CUDA load, the process appears in `snapshot` with the right name
+- [x] `vramble --nvml-lib /nope snapshot` exits 3 with a hint
 
 ## 2. TUI under load (M2)
 
@@ -22,8 +22,9 @@ nvidia-smi --query-gpu=index,name,utilization.gpu,memory.used,memory.total,tempe
 
 ## 3. Prometheus scrape (M3)
 
-- [ ] Run `vramble serve` (or the systemd unit) and scrape it from a local Prometheus (`docker run prom/prometheus` with `deploy/prometheus.yml`)
-- [ ] `curl -s localhost:9393/metrics | promtool check metrics` is clean
+- [x] Run `vramble serve` (or the systemd unit) and scrape it from a local Prometheus (`docker run prom/prometheus` with `deploy/prometheus.yml`)
+- [x] `curl -s localhost:9393/metrics | promtool check metrics` is clean
+- [ ] Install `deploy/vramble.service` as a system unit; `systemctl status vramble` is active and `curl localhost:9393/healthz` returns `ok`
 
 ---
 
@@ -47,3 +48,10 @@ Same machine. Release build, `vramble` in a 120×40 tmux pane, run for 11 minute
 - RSS was **31.2 MB, flat from minute 1 to minute 11** (no growth). CPU averaged under 0.1%.
 - No panics. `q` exited with status 0 and the terminal was restored. Ctrl-C (checked separately with the mock backend) also exited 0 cleanly.
 - Flicker can't be judged from a tmux capture. ratatui only redraws changed cells and the app draws only on a new sample or a key press, but give it a look yourself.
+
+### 2026-11-22: desktop workstation, WSL2 (M3)
+
+- `vramble serve` on the RTX 5060 Ti: `/healthz` returned `ok`, and `curl /metrics | promtool check metrics` (promtool 3.16.0) was clean. All values matched the GPU (31°C, 4.3 / 180 W, P8, SM 225 MHz).
+- Prometheus 3.16.0 in Docker (Docker Desktop, target `host.docker.internal:9393`): target `up`, no scrape errors, 23 `vramble_*` series, scrape duration 3.8 ms, and `vramble_temperature_celsius` queryable.
+- Idle cost at a 5 s interval with a scrape every 15 s: **0.008% CPU** (1 tick in 128 s). RSS was **30.4–30.9 MB**, flat over 5 minutes. About 26 MB of that is the WSL2 NVML driver; the same binary on the mock backend uses 4.5 MB. See DECISIONS.md.
+- systemd: `systemd-analyze verify` is clean apart from the binary not being installed yet. Run as a transient **user** unit with the unit's seccomp, W^X, filesystem and namespace restrictions, it sampled the GPU and stopped cleanly on SIGTERM. The system-level install with `DynamicUser` needs sudo and is still open (checkbox above).

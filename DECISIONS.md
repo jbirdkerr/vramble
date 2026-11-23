@@ -49,6 +49,23 @@ Each entry records where the build differs from or fills a gap in `spec.md`, and
 - **The header clock** shows the time of the displayed sample in the system time zone, using `jiff` (chrono is unmaintained).
 - **Terminal restore on panic** comes from `ratatui::init()`, which installs a panic hook that restores the terminal first. SIGTERM and SIGHUP also quit cleanly.
 
+## Exporter (M3)
+
+- **Hand-rolled text format 0.0.4** instead of `prometheus-client`, which the spec allows. Each scrape renders the latest snapshot from scratch, so series for exited processes vanish after the next sample and there is no registry state that could leak.
+- **Every GPU series carries `gpu`, `uuid` and `name`**, including `vramble_info`, which is one series per GPU with `driver_version` and `cuda_version` added.
+- **`vramble_throttle_active` always exports every known reason** (the nine NVML flags, including `gpu_idle`) as 0 or 1, plus any unknown active reason as 1. Series don't appear and disappear as throttling changes, and `max by (reason)` works.
+- **`vramble_ecc_errors_total` has a `type="corrected|uncorrected"` label** and is skipped when ECC is unsupported.
+- **`vramble_process_memory_used_bytes` skips processes with no memory attribution.** On WSL2 that means no per-process series at all, because a value of 0 or NaN would mislead.
+- **`vramble_scrape_errors_total`** counts failed sampler attempts. HTTP scrapes never touch NVML, so they can't fail that way.
+- **Two extra metrics:** `vramble_performance_state` (P-state number) and `vramble_last_sample_timestamp_seconds`, for alerting on staleness from Prometheus.
+- **`/healthz` returns 503 until the first sample lands**, then follows the 3× interval rule.
+- **Startup banner:** `serve` prints `vramble serving http://ADDR/metrics every 5s` to stdout. It goes to the journal under systemd, and lets tests find a port-0 address. If the port is busy it exits 1 with "cannot listen on ADDR".
+- **Single-threaded Tokio runtime for `serve`.** That's enough for occasional scrapes and keeps memory low. NVML calls still run on the blocking pool.
+- **The RSS limit (<30 MB) is met by vramble, but not by NVML on WSL2.** `serve` uses about 4.5 MB RSS with the mock backend. With NVML on WSL2 it is about 30.5 MB, of which about 26 MB is the driver: WSL's `libnvidia-ml` loads `libcuda` and allocates around 19 MB of anonymous memory during init. vramble's own heap is about 0.2 MB, and limiting malloc arenas changes nothing. Native Linux NVML doesn't take the WDDM/`libcuda` path, so it should come in lower, but that isn't verified (no native box). CPU is about 0.01%.
+- **No `--gpu` filter on `serve`.** The spec doesn't list one, and Prometheus can filter on the `gpu` label.
+- **systemd unit:** `DynamicUser` plus `SupplementaryGroups=video` for `/dev/nvidia*`, and broad sandboxing (`ProtectSystem=strict`, `MemoryDenyWriteExecute`, empty capability set, address-family allowlist), with `MemoryMax=128M` as a guard rail. On WSL2 the GPU is `/dev/dxg`, which needs no group.
+- **Prometheus example:** `deploy/prometheus.yml` instead of the dropped DaemonSet. Its comment covers Prometheus in Docker, where `localhost` isn't the host and the target must be `host.docker.internal:9393`.
+
 ## Dependencies and tooling
 
 - **`humantime` / `humantime-serde` replaced by `src/duration.rs`.** cargo-deny reports RUSTSEC-2026-0542 (humantime unmaintained, no fixed version). The parser is about 40 lines, handles `500ms`, `5s`, `1h30m`, `7d` and `1w`, and is unit tested. `config::duration_str` is the serde adapter that replaces `humantime-serde`.
