@@ -34,6 +34,13 @@ jobs:
         with:
           toolchain: ${{ matrix.toolchain }}
       - uses: Swatinem/rust-cache@v2
+      # promtool validates /metrics output in the exporter tests (skipped if absent).
+      - name: Install promtool
+        run: |
+          V=3.16.0
+          curl -sSfL "https://github.com/prometheus/prometheus/releases/download/v${V}/prometheus-${V}.linux-amd64.tar.gz" \
+            | tar -xz --strip-components=1 -C /usr/local/bin "prometheus-${V}.linux-amd64/promtool"
+          promtool --version
       # No GPU on CI runners: every test uses the mock backend.
       - run: cargo test --locked
 
