@@ -105,6 +105,8 @@ pub struct App {
     pub show_help: bool,
     /// First GPU panel shown when they don't all fit.
     pub gpu_scroll: usize,
+    /// Alerts currently firing, shown in the footer.
+    pub alerts: Vec<crate::sinks::alerts::Firing>,
 }
 
 impl App {
@@ -125,6 +127,7 @@ impl App {
             selected_pid: None,
             show_help: false,
             gpu_scroll: 0,
+            alerts: Vec::new(),
         }
     }
 

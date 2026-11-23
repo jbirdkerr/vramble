@@ -115,3 +115,18 @@ fn colours_follow_thresholds() {
     assert_eq!(find("58°C"), Color::Green);
     assert_eq!(find(" 98%"), Color::Red);
 }
+
+#[test]
+fn firing_alerts_show_in_footer() {
+    let mut app = app_after(3);
+    app.alerts = vec![crate::sinks::alerts::Firing {
+        rule: "hot".into(),
+        gpu: 1,
+        metric: "temperature_c",
+        value: 86.0,
+        since: UNIX_EPOCH,
+    }];
+    let out = draw(&app, 120, 40);
+    let footer = out.lines().last().unwrap();
+    assert!(footer.contains("⚠ hot (GPU 1: 86)"), "{footer}");
+}

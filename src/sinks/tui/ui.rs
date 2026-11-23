@@ -132,7 +132,30 @@ fn render_footer(f: &mut Frame, area: Rect, app: &App) {
     let hints_w = hints.width() as u16;
     let [l, r] = Layout::horizontal([Constraint::Length(hints_w), Constraint::Min(0)]).areas(area);
     f.render_widget(Paragraph::new(hints), l);
-    if let Some(status) = app.status() {
+    if !app.alerts.is_empty() {
+        let text: Vec<String> = app
+            .alerts
+            .iter()
+            .map(|a| {
+                format!(
+                    "{} (GPU {}: {})",
+                    a.rule,
+                    a.gpu,
+                    crate::sinks::alerts::fmt_value(a.value)
+                )
+            })
+            .collect();
+        let width = r.width.saturating_sub(1) as usize;
+        let text = truncate(&format!("⚠ {}", text.join(", ")), width);
+        f.render_widget(
+            Paragraph::new(Span::styled(
+                text,
+                fg(app, Color::Red).add_modifier(Modifier::BOLD),
+            ))
+            .alignment(ratatui::layout::Alignment::Right),
+            r,
+        );
+    } else if let Some(status) = app.status() {
         let width = r.width.saturating_sub(1) as usize;
         let text = truncate(&status, width);
         f.render_widget(

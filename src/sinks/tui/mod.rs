@@ -14,7 +14,7 @@ mod tests;
 use std::io;
 
 use ratatui::crossterm::event::{self, Event};
-use tokio::sync::{broadcast, mpsc};
+use tokio::sync::{broadcast, mpsc, watch};
 
 use app::Action;
 pub use app::App;
@@ -22,11 +22,15 @@ pub use app::App;
 use crate::sampler::Sampler;
 
 /// Take over the terminal and run until the user quits.
-pub async fn run(mut app: App, sampler: Sampler) -> io::Result<()> {
+pub async fn run(
+    mut app: App,
+    sampler: Sampler,
+    alerts: Option<watch::Receiver<Vec<crate::sinks::alerts::Firing>>>,
+) -> io::Result<()> {
     // `ratatui::init` enters raw mode and the alternate screen, and installs a panic
     // hook that restores the terminal before the panic message is printed.
     let mut terminal = ratatui::init();
-    let result = event_loop(&mut terminal, &mut app, &sampler).await;
+    let result = event_loop(&mut terminal, &mut app, &sampler, alerts).await;
     ratatui::restore();
     result
 }
@@ -35,8 +39,13 @@ async fn event_loop(
     terminal: &mut ratatui::DefaultTerminal,
     app: &mut App,
     sampler: &Sampler,
+    alerts: Option<watch::Receiver<Vec<crate::sinks::alerts::Firing>>>,
 ) -> io::Result<()> {
     let mut snapshots = sampler.subscribe();
+    let has_alerts = alerts.is_some();
+    // Without rules, use a channel that never changes so the select arm stays idle.
+    let (_idle_tx, idle_rx) = watch::channel(Vec::new());
+    let mut alerts = alerts.unwrap_or(idle_rx);
     let mut input = spawn_input_reader();
     let mut terminate = terminate_signal()?;
 
@@ -55,6 +64,13 @@ async fn event_loop(
                 Some(Ok(_)) => Action::None,
                 Some(Err(e)) => return Err(e),
                 None => Action::Quit,
+            },
+            changed = alerts.changed(), if has_alerts => match changed {
+                Ok(()) => {
+                    app.alerts = alerts.borrow_and_update().clone();
+                    Action::Redraw
+                }
+                Err(_) => Action::None,
             },
             _ = terminate.recv() => Action::Quit,
         };

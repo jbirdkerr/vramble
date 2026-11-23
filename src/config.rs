@@ -22,8 +22,8 @@ pub struct Config {
     pub tui: TuiConfig,
     pub serve: ServeConfig,
     pub record: RecordConfig,
-    /// Alert rules (M4). Kept as raw TOML until the alert engine parses them.
-    pub alerts: Vec<toml::Table>,
+    /// `[[alerts]]` rules, validated by [`Config::validate`].
+    pub alerts: Vec<crate::sinks::alerts::RuleConfig>,
 }
 
 impl Default for Config {
@@ -209,8 +209,14 @@ impl Config {
         }
     }
 
+    /// Validated alert rules.
+    pub fn alert_rules(&self) -> Result<Vec<crate::sinks::alerts::Rule>> {
+        crate::sinks::alerts::parse_rules(&self.alerts)
+    }
+
     /// Reject values that parse but can't work.
     pub fn validate(&self) -> Result<()> {
+        self.alert_rules()?;
         for (name, d) in [
             ("interval", self.interval),
             ("serve.interval", self.serve.interval),
@@ -299,7 +305,8 @@ action = { command = "notify-send 'GPU {gpu} hot: {value}C'" }
     fn parses_spec_example() {
         let c = Config::from_toml(SPEC_EXAMPLE, Path::new("x.toml")).unwrap();
         assert_eq!(c.alerts.len(), 1);
-        assert_eq!(c.alerts[0]["name"].as_str(), Some("hot"));
+        assert_eq!(c.alerts[0].name.as_deref(), Some("hot"));
+        assert_eq!(c.alert_rules().unwrap()[0].threshold, 83.0);
         assert_eq!(c.record.retention, Duration::from_secs(7 * 86_400));
     }
 
@@ -398,6 +405,17 @@ action = { command = "notify-send 'GPU {gpu} hot: {value}C'" }
         assert_eq!(s, Source::Default("/h/.config/vramble/config.toml".into()));
         let s = Source::resolve(Some(Path::new("/c.toml")), &env_of(&[("HOME", "/h")]));
         assert_eq!(s, Source::Explicit("/c.toml".into()));
+    }
+
+    #[test]
+    fn validate_rejects_bad_alert_rule() {
+        let c = Config::from_toml(
+            "[[alerts]]\nmetric = \"nope\"\nop = \">\"\nthreshold = 1\n",
+            Path::new("x"),
+        )
+        .unwrap();
+        let e = c.validate().unwrap_err();
+        assert!(e.to_string().contains("unknown metric"), "{e}");
     }
 
     #[test]
