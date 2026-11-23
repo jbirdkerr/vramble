@@ -1,0 +1,14 @@
+---
+source: tests/cli.rs
+expression: "stdout_of(mock().arg(\"snapshot\"))"
+---
+driver 610.74  CUDA 13.1
+
+GPU  NAME                     UTIL  VRAM             TEMP  POWER        FAN  SM        PSTATE  THROTTLE
+0    NVIDIA GeForce RTX 3090  71%   19.8 / 24.0 GiB  68°C  287 / 350 W  54%  1860 MHz  P2      none
+1    NVIDIA A2                97%   11.5 / 16.0 GiB  81°C  60 / 60 W    -    1395 MHz  P0      sw_power_cap
+
+PID    GPU  MEM    TYPE  NAME
+41233  0    18.2G  C     python
+52110  1    11.0G  C     train.py
+3021   0    612M   G     Xorg

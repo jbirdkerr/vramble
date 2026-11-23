@@ -1,0 +1,10 @@
+---
+source: tests/cli.rs
+expression: out
+---
+✓ backend: Mock initialized
+✓ driver 610.74, CUDA 13.1
+✓ GPU 0: NVIDIA GeForce RTX 3090 (GPU-00000000-1111-2222-3333-444444444444)
+✓ GPU 1: NVIDIA A2 (GPU-55555555-6666-7777-8888-999999999999)
+• GPU 0: not reported by this GPU/driver: ecc
+• GPU 1: not reported by this GPU/driver: fan

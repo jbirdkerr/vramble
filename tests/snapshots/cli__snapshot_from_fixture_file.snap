@@ -1,0 +1,10 @@
+---
+source: tests/cli.rs
+expression: out
+---
+driver 1.0  CUDA -
+
+GPU  NAME         UTIL  VRAM           TEMP  POWER  FAN  SM  PSTATE  THROTTLE
+0    Fixture GPU  -     0.0 / 1.0 GiB  -     -      -    -   -       none
+
+No GPU processes reported.

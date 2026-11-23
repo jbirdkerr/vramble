@@ -1,0 +1,8 @@
+---
+source: tests/cli.rs
+expression: "stdout_of(mock().args([\"snapshot\", \"--no-procs\", \"--gpu\", \"1\"]))"
+---
+driver 610.74  CUDA 13.1
+
+GPU  NAME       UTIL  VRAM             TEMP  POWER      FAN  SM        PSTATE  THROTTLE
+1    NVIDIA A2  97%   11.5 / 16.0 GiB  81°C  60 / 60 W  -    1395 MHz  P0      sw_power_cap

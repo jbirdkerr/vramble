@@ -1,0 +1,74 @@
+---
+source: tests/cli.rs
+expression: value
+---
+{
+  "cuda_version": "13.1",
+  "driver_version": "610.74",
+  "gpus": [
+    {
+      "clock_mem_mhz": 9751,
+      "clock_sm_mhz": 1860,
+      "ecc_errors": null,
+      "fan_pct": 54,
+      "index": 0,
+      "mem_total_bytes": 25769803776,
+      "mem_used_bytes": 21260088115,
+      "name": "NVIDIA GeForce RTX 3090",
+      "power_limit_w": 350.0,
+      "power_w": 287.4,
+      "processes": [
+        {
+          "kind": "compute",
+          "name": "python",
+          "pid": 41233,
+          "used_mem_bytes": 19541262336
+        },
+        {
+          "kind": "graphics",
+          "name": "Xorg",
+          "pid": 3021,
+          "used_mem_bytes": 641728512
+        }
+      ],
+      "pstate": 2,
+      "temperature_c": 68,
+      "throttle_reasons": [],
+      "util_gpu_pct": 71,
+      "util_mem_pct": 48,
+      "uuid": "GPU-00000000-1111-2222-3333-444444444444"
+    },
+    {
+      "clock_mem_mhz": 6251,
+      "clock_sm_mhz": 1395,
+      "ecc_errors": {
+        "corrected": 3,
+        "uncorrected": 0
+      },
+      "fan_pct": null,
+      "index": 1,
+      "mem_total_bytes": 17179869184,
+      "mem_used_bytes": 12373196800,
+      "name": "NVIDIA A2",
+      "power_limit_w": 60.0,
+      "power_w": 59.6,
+      "processes": [
+        {
+          "kind": "compute",
+          "name": "train.py",
+          "pid": 52110,
+          "used_mem_bytes": 11811160064
+        }
+      ],
+      "pstate": 0,
+      "temperature_c": 81,
+      "throttle_reasons": [
+        "sw_power_cap"
+      ],
+      "util_gpu_pct": 97,
+      "util_mem_pct": 61,
+      "uuid": "GPU-55555555-6666-7777-8888-999999999999"
+    }
+  ],
+  "timestamp_ms": "[timestamp]"
+}
