@@ -25,10 +25,32 @@ Each entry records where the build differs from or fills a gap in `spec.md`, and
 ## CLI
 
 - **`snapshot --json` shape:** `{ timestamp_ms, driver_version, cuda_version, gpus: [ { name, …GpuSample } ] }`.
-- **Commands from later milestones** (`tui`, `serve`, `record`, `query`) exit 2 with a "not implemented yet" message until their milestone.
-- **Config file loading is deferred to M2.** `--config` is accepted but unused until then. M1's only commands (`snapshot`, `check`) have no settings the config file covers.
+- **Commands from later milestones** (`serve`, `record`, `query`) exit 2 with a "not implemented yet" message until their milestone.
+- **`tui` needs a terminal.** With stdout redirected it exits 2 and points to `vramble snapshot`.
+- **`--color auto`** respects `NO_COLOR` in the TUI and checks for a terminal on stderr when logging.
+
+## Config (M2)
+
+- **Interval keys per command.** The top-level `interval` is the TUI refresh, as in the spec example, with a default of `1s`. `serve` and `record` read `[serve] interval` and `[record] interval` (default `5s`), so one file can hold all three.
+- **Environment variables** are `VRAMBLE_INTERVAL`, `VRAMBLE_SERVE_LISTEN`, `VRAMBLE_SERVE_INTERVAL`, `VRAMBLE_RECORD_DB`, `VRAMBLE_RECORD_INTERVAL` and `VRAMBLE_RECORD_RETENTION`, plus `VRAMBLE_CONFIG` for the file path. They are merged in `config.rs` rather than through clap's `env`, so precedence (flags > env > file > defaults) lives in one place and is unit tested.
+- **Unknown keys are errors** (`deny_unknown_fields`), so a typo like `intervall` fails loudly instead of being ignored. Bad config is a usage error (exit 2) that names the file.
+- **Colour thresholds** go in `[tui.thresholds]`: `util_warn`/`util_crit`, `mem_warn`/`mem_crit` and `temp_warn`/`temp_crit`, defaulting to 80/95, 80/95 and 75/85.
+- **Intervals must be at least 100ms.**
+- **`[[alerts]]`** is accepted and kept as raw TOML until the alert engine (M4) parses it.
+
+## TUI (M2)
+
+- **Sparklines for all four series** (util, VRAM %, temperature, power) sit in a right-hand column of each GPU panel, rather than only the util sparkline shown in the spec mockup. To make room, the left column is 50 wide: SM clock and pstate move to line 4 next to the throttle status.
+- **Throttle reasons use short labels** in the TUI (`power-cap`, `thermal`, `hw-slowdown`, …) so several fit on one line. `snapshot` and JSON keep the full NVML names.
+- **Extra keys:** `PgUp`/`PgDn` scroll GPU panels when they don't all fit (the panel shows "N more GPU(s)"), `Esc` clears the process selection, and `j`/`k` alias the arrows. Any key closes help.
+- **Pause** freezes both the display and sparkline history; samples that arrive while paused are dropped.
+- **Selection follows the PID** across refreshes and re-sorts, and clears when the process exits.
+- **Logs while the TUI runs** go to an in-memory buffer instead of stderr. The newest line shows in the footer, and everything is printed to stderr after the terminal is restored.
+- **The header clock** shows the time of the displayed sample in the system time zone, using `jiff` (chrono is unmaintained).
+- **Terminal restore on panic** comes from `ratatui::init()`, which installs a panic hook that restores the terminal first. SIGTERM and SIGHUP also quit cleanly.
 
 ## Dependencies and tooling
 
-- **`humantime` / `humantime-serde` replaced by `src/duration.rs`.** cargo-deny reports RUSTSEC-2026-0542 (humantime unmaintained, no fixed version). The parser is about 40 lines, handles `500ms`, `5s`, `1h30m`, `7d` and `1w`, and is unit tested. A small serde helper will replace `humantime-serde` when config lands.
-- **MSRV is 1.85** (edition 2024). insta's `redactions` feature would pull in `pest`, then `psm`, then `ar_archive_writer`, which needs 1.88 for let-chains. The one JSON redaction is done by hand instead.
+- **`humantime` / `humantime-serde` replaced by `src/duration.rs`.** cargo-deny reports RUSTSEC-2026-0542 (humantime unmaintained, no fixed version). The parser is about 40 lines, handles `500ms`, `5s`, `1h30m`, `7d` and `1w`, and is unit tested. `config::duration_str` is the serde adapter that replaces `humantime-serde`.
+- **MSRV is 1.88** (edition 2024). It started at 1.85 in M1, but ratatui 0.30, the current release, needs 1.88. The spec asks for current crate versions, and 1.88 dates from mid-2025.
+- **The `snapshot --json` test redacts the timestamp by hand** rather than with insta's `redactions` feature, which pulls in `pest` and `psm` for a single field.

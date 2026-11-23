@@ -2,7 +2,7 @@
 
 NVIDIA GPU telemetry from NVML in a single Rust binary: a live terminal dashboard, a Prometheus exporter, and a SQLite recorder. It's for desktop workstations running Linux or WSL2, as something nicer than `watch nvidia-smi` and lighter than DCGM plus Grafana.
 
-> Status: early development. `snapshot` and `check` work; the TUI, exporter and recorder are on the way.
+> Status: early development. The TUI, `snapshot` and `check` work. The exporter and recorder are next.
 
 ## Install
 
@@ -15,13 +15,42 @@ Needs the NVIDIA driver at runtime (`libnvidia-ml.so.1`). Nothing CUDA-related i
 ## Usage
 
 ```sh
+vramble                    # live dashboard (same as `vramble tui`)
+vramble tui --interval 500ms --gpu 0
 vramble check              # diagnose the NVML setup
 vramble snapshot           # one reading as a table
 vramble snapshot --json    # ... or JSON
 vramble snapshot --gpu 0 --no-procs
 ```
 
+Dashboard keys: `q`/Ctrl-C quit, `↑↓` select a process, `s` cycle sort (mem, pid, gpu), `p` pause, `g` cycle the GPU filter, `PgUp`/`PgDn` scroll GPU panels, `?` help.
+
 Exit codes: `0` OK, `1` runtime error, `2` usage error, `3` NVML unavailable.
+
+## Configuration
+
+Optional TOML at `$XDG_CONFIG_HOME/vramble/config.toml` (or `--config <path>`). Precedence: flags, then `VRAMBLE_*` environment variables, then the file, then defaults.
+
+```toml
+interval = "1s"          # dashboard refresh
+
+[tui.thresholds]         # yellow at *_warn, red at *_crit
+util_warn = 80
+util_crit = 95
+mem_warn = 80
+mem_crit = 95
+temp_warn = 75
+temp_crit = 85
+
+[serve]
+listen = "0.0.0.0:9393"
+interval = "5s"
+
+[record]
+db = "~/.local/share/vramble/vramble.db"
+interval = "5s"
+retention = "7d"
+```
 
 ### WSL2 notes
 
