@@ -1,7 +1,7 @@
 //! Human-friendly durations such as `500ms`, `5s`, `1h30m` or `7d`.
 //!
 //! Hand-written instead of using `humantime`, which is flagged unmaintained
-//! (RUSTSEC-2026-0542). See DECISIONS.md.
+//! (RUSTSEC-2026-0542). See docs/decisions.md.
 
 use std::time::Duration;
 

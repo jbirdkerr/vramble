@@ -1,6 +1,6 @@
 # Decisions and spec deviations
 
-Each entry records where the build differs from or fills a gap in `spec.md`, and why.
+Each entry records where the build differs from or fills a gap in [`spec.md`](spec.md), and why.
 
 ## Scope
 

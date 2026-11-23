@@ -149,7 +149,7 @@ pub struct Snapshot { pub ts: SystemTime, pub gpus: Vec<GpuSample> }
 
 Any field the GPU or driver doesn't support becomes `None` or is skipped. It is never an error. Log each unsupported field once at debug level.
 
-**WSL2:** NVML under WSL2 exposes less than native Linux. Per-process GPU memory in particular may be missing, and PIDs NVML reports may not map to processes visible in `/proc`. Treat these as unsupported fields: show an empty process table with a one-line note rather than an error, and record what WSL2 actually exposes in `DECISIONS.md`.
+**WSL2:** NVML under WSL2 exposes less than native Linux. Per-process GPU memory in particular may be missing, and PIDs NVML reports may not map to processes visible in `/proc`. Treat these as unsupported fields: show an empty process table with a one-line note rather than an error, and record what WSL2 actually exposes in `docs/decisions.md`.
 
 ## Feature specs
 
@@ -253,7 +253,7 @@ Build M1 to M4 in order. Stop at the end of each milestone with a short report o
 - Avoid `unwrap()`/`expect()` outside tests and startup invariants. Errors should say what to do, for example "NVML not found: install the NVIDIA driver or run with --backend mock".
 - Make NVML calls only from the sampler task, using `spawn_blocking` if needed. One failing device or field must not take down the sample for the others.
 - Idle cost: `serve` at a 5 s interval should use under 1% of one CPU core and under 30 MB RSS.
-- If a spec detail turns out to be wrong for the real API (for example a field NVML doesn't expose), choose the closest sensible behaviour, note it in `DECISIONS.md`, and keep going.
+- If a spec detail turns out to be wrong for the real API (for example a field NVML doesn't expose), choose the closest sensible behaviour, note it in `docs/decisions.md`, and keep going.
 
 **Definition of done (whole project)**
 

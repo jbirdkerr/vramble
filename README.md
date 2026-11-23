@@ -178,6 +178,12 @@ vramble --backend mock snapshot                 # built-in two-GPU fixture
 vramble --backend mock --mock-seed 42 snapshot  # deterministic random walk
 ```
 
+## Design docs
+
+- [docs/spec.md](docs/spec.md): the original build spec
+- [docs/decisions.md](docs/decisions.md): where and why the build departs from the spec
+- [docs/hardware-check.md](docs/hardware-check.md): the manual real-GPU checklist and its results
+
 ## License
 
 Licensed under either [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
