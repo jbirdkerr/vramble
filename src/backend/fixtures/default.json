@@ -1,0 +1,259 @@
+{
+  "devices": [
+    {
+      "index": 0,
+      "uuid": "GPU-00000000-1111-2222-3333-444444444444",
+      "name": "NVIDIA GeForce RTX 3090",
+      "mem_total_bytes": 25769803776,
+      "driver_version": "610.74",
+      "cuda_version": "13.1"
+    },
+    {
+      "index": 1,
+      "uuid": "GPU-55555555-6666-7777-8888-999999999999",
+      "name": "NVIDIA A2",
+      "mem_total_bytes": 17179869184,
+      "driver_version": "610.74",
+      "cuda_version": "13.1"
+    }
+  ],
+  "frames": [
+    [
+      {
+        "index": 0,
+        "uuid": "GPU-00000000-1111-2222-3333-444444444444",
+        "util_gpu_pct": 71,
+        "util_mem_pct": 48,
+        "mem_used_bytes": 21260088115,
+        "mem_total_bytes": 25769803776,
+        "temperature_c": 68,
+        "power_w": 287.4,
+        "power_limit_w": 350.0,
+        "fan_pct": 54,
+        "clock_sm_mhz": 1860,
+        "clock_mem_mhz": 9751,
+        "pstate": 2,
+        "throttle_reasons": [],
+        "ecc_errors": null,
+        "processes": [
+          {
+            "pid": 41233,
+            "name": "python",
+            "used_mem_bytes": 19541262336,
+            "kind": "compute"
+          },
+          {
+            "pid": 3021,
+            "name": "Xorg",
+            "used_mem_bytes": 641728512,
+            "kind": "graphics"
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "uuid": "GPU-55555555-6666-7777-8888-999999999999",
+        "util_gpu_pct": 97,
+        "util_mem_pct": 61,
+        "mem_used_bytes": 12373196800,
+        "mem_total_bytes": 17179869184,
+        "temperature_c": 81,
+        "power_w": 59.6,
+        "power_limit_w": 60.0,
+        "fan_pct": null,
+        "clock_sm_mhz": 1395,
+        "clock_mem_mhz": 6251,
+        "pstate": 0,
+        "throttle_reasons": [
+          "sw_power_cap"
+        ],
+        "ecc_errors": {
+          "corrected": 3,
+          "uncorrected": 0
+        },
+        "processes": [
+          {
+            "pid": 52110,
+            "name": "train.py",
+            "used_mem_bytes": 11811160064,
+            "kind": "compute"
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "index": 0,
+        "uuid": "GPU-00000000-1111-2222-3333-444444444444",
+        "util_gpu_pct": 88,
+        "util_mem_pct": 55,
+        "mem_used_bytes": 21582210662,
+        "mem_total_bytes": 25769803776,
+        "temperature_c": 71,
+        "power_w": 321.0,
+        "power_limit_w": 350.0,
+        "fan_pct": 58,
+        "clock_sm_mhz": 1875,
+        "clock_mem_mhz": 9751,
+        "pstate": 2,
+        "throttle_reasons": [],
+        "ecc_errors": null,
+        "processes": [
+          {
+            "pid": 41233,
+            "name": "python",
+            "used_mem_bytes": 19541262336,
+            "kind": "compute"
+          },
+          {
+            "pid": 3021,
+            "name": "Xorg",
+            "used_mem_bytes": 641728512,
+            "kind": "graphics"
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "uuid": "GPU-55555555-6666-7777-8888-999999999999",
+        "util_gpu_pct": 99,
+        "util_mem_pct": 63,
+        "mem_used_bytes": 12425625600,
+        "mem_total_bytes": 17179869184,
+        "temperature_c": 84,
+        "power_w": 60.0,
+        "power_limit_w": 60.0,
+        "fan_pct": null,
+        "clock_sm_mhz": 1320,
+        "clock_mem_mhz": 6251,
+        "pstate": 0,
+        "throttle_reasons": [
+          "sw_power_cap",
+          "sw_thermal_slowdown"
+        ],
+        "ecc_errors": {
+          "corrected": 3,
+          "uncorrected": 0
+        },
+        "processes": [
+          {
+            "pid": 52110,
+            "name": "train.py",
+            "used_mem_bytes": 11811160064,
+            "kind": "compute"
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "index": 0,
+        "uuid": "GPU-00000000-1111-2222-3333-444444444444",
+        "util_gpu_pct": 12,
+        "util_mem_pct": 3,
+        "mem_used_bytes": 671088640,
+        "mem_total_bytes": 25769803776,
+        "temperature_c": 58,
+        "power_w": 92.5,
+        "power_limit_w": 350.0,
+        "fan_pct": 41,
+        "clock_sm_mhz": 1410,
+        "clock_mem_mhz": 9751,
+        "pstate": 2,
+        "throttle_reasons": [],
+        "ecc_errors": null,
+        "processes": [
+          {
+            "pid": 3021,
+            "name": "Xorg",
+            "used_mem_bytes": 641728512,
+            "kind": "graphics"
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "uuid": "GPU-55555555-6666-7777-8888-999999999999",
+        "util_gpu_pct": 98,
+        "util_mem_pct": 62,
+        "mem_used_bytes": 12478054400,
+        "mem_total_bytes": 17179869184,
+        "temperature_c": 86,
+        "power_w": 59.8,
+        "power_limit_w": 60.0,
+        "fan_pct": null,
+        "clock_sm_mhz": 1260,
+        "clock_mem_mhz": 6251,
+        "pstate": 0,
+        "throttle_reasons": [
+          "sw_thermal_slowdown",
+          "hw_slowdown"
+        ],
+        "ecc_errors": {
+          "corrected": 4,
+          "uncorrected": 0
+        },
+        "processes": [
+          {
+            "pid": 52110,
+            "name": "train.py",
+            "used_mem_bytes": 11811160064,
+            "kind": "compute"
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "index": 0,
+        "uuid": "GPU-00000000-1111-2222-3333-444444444444",
+        "util_gpu_pct": 0,
+        "util_mem_pct": 0,
+        "mem_used_bytes": 671088640,
+        "mem_total_bytes": 25769803776,
+        "temperature_c": 52,
+        "power_w": 31.2,
+        "power_limit_w": 350.0,
+        "fan_pct": 30,
+        "clock_sm_mhz": 210,
+        "clock_mem_mhz": 9751,
+        "pstate": 2,
+        "throttle_reasons": [
+          "gpu_idle"
+        ],
+        "ecc_errors": null,
+        "processes": [
+          {
+            "pid": 3021,
+            "name": "Xorg",
+            "used_mem_bytes": 641728512,
+            "kind": "graphics"
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "uuid": "GPU-55555555-6666-7777-8888-999999999999",
+        "util_gpu_pct": 0,
+        "util_mem_pct": 0,
+        "mem_used_bytes": 188743680,
+        "mem_total_bytes": 17179869184,
+        "temperature_c": 63,
+        "power_w": 18.4,
+        "power_limit_w": 60.0,
+        "fan_pct": null,
+        "clock_sm_mhz": 210,
+        "clock_mem_mhz": 6251,
+        "pstate": 0,
+        "throttle_reasons": [
+          "gpu_idle"
+        ],
+        "ecc_errors": {
+          "corrected": 4,
+          "uncorrected": 0
+        },
+        "processes": []
+      }
+    ]
+  ]
+}
