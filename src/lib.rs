@@ -8,12 +8,15 @@
 pub mod backend;
 pub mod cli;
 pub mod commands;
+pub mod config;
 pub mod duration;
 pub mod error;
+pub mod logging;
 pub mod model;
 pub mod procs;
 pub mod render;
 pub mod sampler;
+pub mod sinks;
 
 pub use error::{Error, Result};
 

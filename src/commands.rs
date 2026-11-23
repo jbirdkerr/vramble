@@ -1,20 +1,30 @@
 //! One function per subcommand. Each writes to the given writer so it can be tested
 //! without a terminal.
 
-use std::io::Write;
+use std::io::{IsTerminal, Write};
+use std::sync::Arc;
 
-use crate::backend::{self, BackendOptions};
-use crate::cli::{Cli, Command, SnapshotArgs};
+use crate::backend::{self, Backend, BackendOptions};
+use crate::cli::{Cli, ColorChoice, Command, SnapshotArgs, TuiArgs};
+use crate::config::Config;
+use crate::logging::LogBuffer;
 use crate::render::{self, RenderOptions};
-use crate::sampler;
+use crate::sampler::{self, Sampler};
+use crate::sinks::tui;
 use crate::{Error, Result};
 
-pub fn run(cli: &Cli, out: &mut dyn Write) -> anyhow::Result<()> {
+/// True when the command takes over the terminal, so logs must not go to stderr.
+pub fn uses_tui(cli: &Cli) -> bool {
+    matches!(cli.command, None | Some(Command::Tui(_)))
+}
+
+pub fn run(cli: &Cli, out: &mut dyn Write, log: Option<LogBuffer>) -> anyhow::Result<()> {
     let opts = cli.global.backend_options();
     match &cli.command {
         Some(Command::Snapshot(args)) => snapshot(&opts, args, out)?,
         Some(Command::Check) => check(&opts, out)?,
-        None | Some(Command::Tui(_)) => not_yet("tui", "M2")?,
+        None => tui(cli, &TuiArgs::default(), log)?,
+        Some(Command::Tui(args)) => tui(cli, args, log)?,
         Some(Command::Serve(_)) => not_yet("serve", "M3")?,
         Some(Command::Record(_)) => not_yet("record", "M4")?,
         Some(Command::Query(_)) => not_yet("query", "M4")?,
@@ -26,6 +36,59 @@ fn not_yet(cmd: &str, milestone: &str) -> Result<()> {
     Err(Error::Usage(format!(
         "`vramble {cmd}` is not implemented yet (planned for {milestone}); try `vramble snapshot`"
     )))
+}
+
+fn tui(cli: &Cli, args: &TuiArgs, log: Option<LogBuffer>) -> anyhow::Result<()> {
+    let mut config = Config::load_from_process(cli.global.config.as_deref())?;
+    config.apply_tui_args(args);
+    config.validate()?;
+
+    if !std::io::stdout().is_terminal() {
+        return Err(Error::Usage(
+            "the dashboard needs a terminal; use `vramble snapshot` for scripts and pipes".into(),
+        )
+        .into());
+    }
+
+    let backend: Arc<dyn Backend> = Arc::from(backend::open(&cli.global.backend_options())?);
+    let devices = backend.devices()?;
+    let filter = args.gpu.filter();
+    filter.validate(&devices)?;
+
+    let mut app = tui::App::new(
+        devices
+            .into_iter()
+            .filter(|d| filter.keeps(d.index))
+            .collect(),
+        config.interval,
+    );
+    app.host = hostname();
+    app.thresholds = config.tui.thresholds;
+    app.tz = jiff::tz::TimeZone::system();
+    app.log = log;
+    app.color = match cli.global.color {
+        ColorChoice::Always => true,
+        ColorChoice::Never => false,
+        ColorChoice::Auto => std::env::var_os("NO_COLOR").is_none_or(|v| v.is_empty()),
+    };
+
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()?;
+    runtime.block_on(async {
+        let sampler = Sampler::spawn(backend, config.interval, filter);
+        tui::run(app, sampler).await
+    })?;
+    // The input thread may still be blocked reading the terminal; don't wait for it.
+    runtime.shutdown_background();
+    Ok(())
+}
+
+fn hostname() -> String {
+    std::fs::read_to_string("/proc/sys/kernel/hostname")
+        .map(|s| s.trim().to_owned())
+        .unwrap_or_else(|_| "?".to_owned())
 }
 
 pub fn snapshot(

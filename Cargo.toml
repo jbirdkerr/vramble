@@ -2,7 +2,7 @@
 name = "vramble"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.88"
 description = "NVIDIA GPU telemetry: live TUI, Prometheus exporter and SQLite recorder"
 license = "MIT OR Apache-2.0"
 authors = ["Justin Kerr <brains@jbirdkerr.net>"]
@@ -12,10 +12,14 @@ categories = ["command-line-utilities"]
 [dependencies]
 anyhow = "1.0.104"
 clap = { version = "4.6.9", features = ["derive", "env"] }
+jiff = "1.0.2"
 nvml-wrapper = "0.13.0"
+ratatui = "0.30.2"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "signal", "sync", "time"] }
+toml = "1.2.2"
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 

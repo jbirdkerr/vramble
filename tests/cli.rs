@@ -148,3 +148,35 @@ fn backend_can_come_from_env() {
         .success()
         .stdout(predicate::str::contains("NVIDIA A2"));
 }
+
+#[test]
+fn tui_without_terminal_is_usage_error() {
+    mock()
+        .arg("tui")
+        .assert()
+        .code(2)
+        .stderr(predicate::str::contains("needs a terminal"));
+}
+
+#[test]
+fn tui_with_missing_config_file_is_usage_error() {
+    mock()
+        .args(["--config", "/nonexistent/vramble.toml", "tui"])
+        .assert()
+        .code(2)
+        .stderr(predicate::str::contains("/nonexistent/vramble.toml"));
+}
+
+#[test]
+fn tui_rejects_invalid_config() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("config.toml");
+    std::fs::write(&path, "interval = \"10ms\"\n").unwrap();
+    mock()
+        .arg("--config")
+        .arg(&path)
+        .arg("tui")
+        .assert()
+        .code(2)
+        .stderr(predicate::str::contains("at least 100ms"));
+}
