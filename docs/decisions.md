@@ -94,5 +94,11 @@ Each entry records where the build differs from or fills a gap in [`spec.md`](sp
 ## Dependencies and tooling
 
 - **`humantime` / `humantime-serde` replaced by `src/duration.rs`.** cargo-deny reports RUSTSEC-2026-0542 (humantime unmaintained, no fixed version). The parser is about 40 lines, handles `500ms`, `5s`, `1h30m`, `7d` and `1w`, and is unit tested. `config::duration_str` is the serde adapter that replaces `humantime-serde`.
-- **MSRV is 1.88** (edition 2024). It started at 1.85 in M1, but ratatui 0.30, the current release, needs 1.88. The spec asks for current crate versions, and 1.88 dates from mid-2025.
+- **MSRV started at 1.85** (edition 2024) in M1 and went to 1.88 in M2, because ratatui 0.30, the current release, needs 1.88. It is now 1.89; see "MSRV 1.89" under Alerts (M4).
 - **The `snapshot --json` test redacts the timestamp by hand** rather than with insta's `redactions` feature, which pulls in `pest` and `psm` for a single field.
+
+## Release
+
+- **A hand-written tag workflow instead of `cargo-dist`.** The spec allows either. `.github/workflows/release.yml` is about 100 lines, so there is no generated config to regenerate when dist changes. A `v*.*.*` tag builds x86_64 and aarch64 `-unknown-linux-gnu` tarballs and publishes a GitHub release with `.sha256` files. Running the workflow by hand builds the tarballs as artifacts only, as a dry run.
+- **Builds run on `ubuntu-22.04`** so the binaries need glibc 2.35 or newer, not the 2.39 of the newest runner. aarch64 is cross-compiled with `gcc-aarch64-linux-gnu`, because rusqlite's bundled SQLite and ring compile C. NVML is loaded with `dlopen` at runtime and is never linked or bundled.
+- **The tag must match `Cargo.toml`.** The release job fails if `vX.Y.Z` differs from the crate version. `v0.1.0` and `v0.2.0` were tagged while `Cargo.toml` still said `0.1.0`, so `vramble --version` printed `0.1.0` in both. `Cargo.toml` now says `0.2.0`, and the next release needs a version bump before its tag.

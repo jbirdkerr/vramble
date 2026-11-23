@@ -19,6 +19,15 @@ The dashboard, on an RTX 5060 Ti under a CUDA load (WSL2):
 
 ## Install
 
+Prebuilt tarballs for x86_64 and aarch64 Linux (glibc 2.35+) are attached to each [GitHub release](../../releases):
+
+```sh
+tar xzf vramble-*-x86_64-unknown-linux-gnu.tar.gz
+sudo install -m 0755 vramble-*/vramble /usr/local/bin/vramble
+```
+
+Or build from source (Rust 1.89+):
+
 ```sh
 cargo install --path .
 ```
