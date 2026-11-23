@@ -4,14 +4,16 @@
 use std::io::{IsTerminal, Write};
 use std::sync::Arc;
 
+use crate::Error;
 use crate::backend::{self, Backend, BackendOptions};
-use crate::cli::{Cli, ColorChoice, Command, ServeArgs, SnapshotArgs, TuiArgs};
+use crate::cli::{
+    Cli, ColorChoice, Command, QueryArgs, RecordArgs, ServeArgs, SnapshotArgs, TuiArgs,
+};
 use crate::config::Config;
 use crate::logging::LogBuffer;
 use crate::render::{self, RenderOptions};
 use crate::sampler::{self, Sampler};
-use crate::sinks::{exporter, tui};
-use crate::{Error, Result};
+use crate::sinks::{alerts, exporter, recorder, tui};
 
 /// True when the command takes over the terminal, so logs must not go to stderr.
 pub fn uses_tui(cli: &Cli) -> bool {
@@ -26,22 +28,97 @@ pub fn run(cli: &Cli, out: &mut dyn Write, log: Option<LogBuffer>) -> anyhow::Re
         None => tui(cli, &TuiArgs::default(), log)?,
         Some(Command::Tui(args)) => tui(cli, args, log)?,
         Some(Command::Serve(args)) => serve(cli, args, out)?,
-        Some(Command::Record(_)) => not_yet("record", "M4")?,
-        Some(Command::Query(_)) => not_yet("query", "M4")?,
+        Some(Command::Record(args)) => record(cli, args, out)?,
+        Some(Command::Query(args)) => query(cli, args, out)?,
     }
     Ok(())
 }
 
-fn not_yet(cmd: &str, milestone: &str) -> Result<()> {
-    Err(Error::Usage(format!(
-        "`vramble {cmd}` is not implemented yet (planned for {milestone}); try `vramble snapshot`"
-    )))
+/// Start the alert engine if any rules are configured.
+fn start_alerts(
+    rules: Vec<alerts::Rule>,
+    devices: &[crate::model::DeviceInfo],
+    sampler: &Sampler,
+) -> Option<tokio::sync::watch::Receiver<Vec<alerts::Firing>>> {
+    if rules.is_empty() {
+        return None;
+    }
+    tracing::info!(rules = rules.len(), "alerts enabled");
+    let (_task, firing) = alerts::spawn(rules, devices.to_vec(), sampler.subscribe());
+    Some(firing)
+}
+
+fn record(cli: &Cli, args: &RecordArgs, out: &mut dyn Write) -> anyhow::Result<()> {
+    let mut config = Config::load_from_process(cli.global.config.as_deref())?;
+    config.apply_record_args(args);
+    config.validate()?;
+    let rules = config.alert_rules()?;
+    let db = recorder::expand_tilde(&config.record.db);
+
+    let backend: Arc<dyn Backend> = Arc::from(backend::open(&cli.global.backend_options())?);
+    let devices = backend.devices()?;
+    let mut rec = recorder::Recorder::open(&db)?;
+    rec.upsert_devices(&devices)?;
+    let (tx, writer) = recorder::spawn_writer(rec, config.record.retention)?;
+
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    let interval = config.record.interval;
+    runtime.block_on(async {
+        let sampler = Sampler::spawn(backend, interval, sampler::GpuFilter::all());
+        let forward = tokio::spawn(recorder::forward(sampler.subscribe(), tx));
+        let _alerts = start_alerts(rules, &devices, &sampler);
+        let _ = writeln!(
+            out,
+            "vramble recording to {} every {} (retention {})",
+            db.display(),
+            crate::duration::format(interval),
+            crate::duration::format(config.record.retention)
+        );
+        let _ = out.flush();
+        shutdown_signal().await;
+        // Stopping the sampler closes the broadcast, which ends the forwarder and
+        // with it the writer thread's channel.
+        drop(sampler);
+        let _ = forward.await;
+    });
+    if writer.join().is_err() {
+        return Err(anyhow::anyhow!("recorder thread panicked"));
+    }
+    tracing::info!("shut down cleanly");
+    Ok(())
+}
+
+fn query(cli: &Cli, args: &QueryArgs, out: &mut dyn Write) -> anyhow::Result<()> {
+    let mut config = Config::load_from_process(cli.global.config.as_deref())?;
+    if let Some(db) = &args.db {
+        config.record.db = db.clone();
+    }
+    let db = recorder::expand_tilde(&config.record.db);
+    let conn = recorder::open_read_only(&db)?;
+    let until = std::time::SystemTime::now();
+    let since = until
+        .checked_sub(args.since)
+        .unwrap_or(std::time::UNIX_EPOCH);
+    let summary = crate::query::summarize(&conn, since, until, &args.gpu.filter())?;
+    if args.json {
+        writeln!(out, "{}", serde_json::to_string_pretty(&summary)?)?;
+    } else {
+        write!(
+            out,
+            "{}",
+            crate::query::render_table(&summary, &crate::duration::format(args.since))
+        )?;
+    }
+    Ok(())
 }
 
 fn tui(cli: &Cli, args: &TuiArgs, log: Option<LogBuffer>) -> anyhow::Result<()> {
     let mut config = Config::load_from_process(cli.global.config.as_deref())?;
     config.apply_tui_args(args);
     config.validate()?;
+    let rules = config.alert_rules()?;
 
     if !std::io::stdout().is_terminal() {
         return Err(Error::Usage(
@@ -55,6 +132,7 @@ fn tui(cli: &Cli, args: &TuiArgs, log: Option<LogBuffer>) -> anyhow::Result<()> 
     let filter = args.gpu.filter();
     filter.validate(&devices)?;
 
+    let alert_devices = devices.clone();
     let mut app = tui::App::new(
         devices
             .into_iter()
@@ -78,7 +156,8 @@ fn tui(cli: &Cli, args: &TuiArgs, log: Option<LogBuffer>) -> anyhow::Result<()> 
         .build()?;
     runtime.block_on(async {
         let sampler = Sampler::spawn(backend, config.interval, filter);
-        tui::run(app, sampler).await
+        let alerts = start_alerts(rules, &alert_devices, &sampler);
+        tui::run(app, sampler, alerts).await
     })?;
     // The input thread may still be blocked reading the terminal; don't wait for it.
     runtime.shutdown_background();
@@ -89,6 +168,7 @@ fn serve(cli: &Cli, args: &ServeArgs, out: &mut dyn Write) -> anyhow::Result<()>
     let mut config = Config::load_from_process(cli.global.config.as_deref())?;
     config.apply_serve_args(args);
     config.validate()?;
+    let rules = config.alert_rules()?;
 
     let backend: Arc<dyn Backend> = Arc::from(backend::open(&cli.global.backend_options())?);
     let devices = backend.devices()?;
@@ -104,6 +184,7 @@ fn serve(cli: &Cli, args: &ServeArgs, out: &mut dyn Write) -> anyhow::Result<()>
     let interval = config.serve.interval;
     runtime.block_on(async {
         let sampler = Sampler::spawn(backend, interval, sampler::GpuFilter::all());
+        let _alerts = start_alerts(rules, &devices, &sampler);
         let ex = exporter::Exporter::new(devices, sampler.stats(), interval);
         exporter::serve(
             config.serve.listen,
