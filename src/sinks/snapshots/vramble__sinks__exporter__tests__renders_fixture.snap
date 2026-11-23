@@ -1,0 +1,84 @@
+---
+source: src/sinks/exporter.rs
+expression: "render(Some(&snap(0)), &fx.devices, 2)"
+---
+# HELP vramble_gpu_utilization_ratio Share of time one or more kernels was running (0-1).
+# TYPE vramble_gpu_utilization_ratio gauge
+vramble_gpu_utilization_ratio{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090"} 0.71
+vramble_gpu_utilization_ratio{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2"} 0.97
+# HELP vramble_memory_utilization_ratio Share of time device memory was being read or written (0-1). Not occupancy.
+# TYPE vramble_memory_utilization_ratio gauge
+vramble_memory_utilization_ratio{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090"} 0.48
+vramble_memory_utilization_ratio{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2"} 0.61
+# HELP vramble_memory_used_bytes Device memory in use.
+# TYPE vramble_memory_used_bytes gauge
+vramble_memory_used_bytes{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090"} 21260088115
+vramble_memory_used_bytes{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2"} 12373196800
+# HELP vramble_memory_total_bytes Total device memory.
+# TYPE vramble_memory_total_bytes gauge
+vramble_memory_total_bytes{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090"} 25769803776
+vramble_memory_total_bytes{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2"} 17179869184
+# HELP vramble_temperature_celsius GPU core temperature.
+# TYPE vramble_temperature_celsius gauge
+vramble_temperature_celsius{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090"} 68
+vramble_temperature_celsius{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2"} 81
+# HELP vramble_power_watts Current power draw.
+# TYPE vramble_power_watts gauge
+vramble_power_watts{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090"} 287.4
+vramble_power_watts{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2"} 59.6
+# HELP vramble_power_limit_watts Enforced power limit.
+# TYPE vramble_power_limit_watts gauge
+vramble_power_limit_watts{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090"} 350
+vramble_power_limit_watts{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2"} 60
+# HELP vramble_fan_speed_ratio Fan speed as a share of maximum (0-1), averaged across fans.
+# TYPE vramble_fan_speed_ratio gauge
+vramble_fan_speed_ratio{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090"} 0.54
+# HELP vramble_performance_state Current performance state (0 = P0, maximum performance).
+# TYPE vramble_performance_state gauge
+vramble_performance_state{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090"} 2
+vramble_performance_state{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2"} 0
+# HELP vramble_clock_hertz Current clock frequency.
+# TYPE vramble_clock_hertz gauge
+vramble_clock_hertz{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090",clock="sm"} 1860000000
+vramble_clock_hertz{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090",clock="mem"} 9751000000
+vramble_clock_hertz{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2",clock="sm"} 1395000000
+vramble_clock_hertz{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2",clock="mem"} 6251000000
+# HELP vramble_throttle_active 1 if the clock throttle reason is active.
+# TYPE vramble_throttle_active gauge
+vramble_throttle_active{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090",reason="gpu_idle"} 0
+vramble_throttle_active{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090",reason="applications_clocks_setting"} 0
+vramble_throttle_active{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090",reason="sw_power_cap"} 0
+vramble_throttle_active{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090",reason="hw_slowdown"} 0
+vramble_throttle_active{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090",reason="sync_boost"} 0
+vramble_throttle_active{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090",reason="sw_thermal_slowdown"} 0
+vramble_throttle_active{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090",reason="hw_thermal_slowdown"} 0
+vramble_throttle_active{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090",reason="hw_power_brake_slowdown"} 0
+vramble_throttle_active{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090",reason="display_clock_setting"} 0
+vramble_throttle_active{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2",reason="gpu_idle"} 0
+vramble_throttle_active{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2",reason="applications_clocks_setting"} 0
+vramble_throttle_active{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2",reason="sw_power_cap"} 1
+vramble_throttle_active{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2",reason="hw_slowdown"} 0
+vramble_throttle_active{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2",reason="sync_boost"} 0
+vramble_throttle_active{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2",reason="sw_thermal_slowdown"} 0
+vramble_throttle_active{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2",reason="hw_thermal_slowdown"} 0
+vramble_throttle_active{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2",reason="hw_power_brake_slowdown"} 0
+vramble_throttle_active{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2",reason="display_clock_setting"} 0
+# HELP vramble_ecc_errors_total Lifetime ECC memory errors reported by the driver.
+# TYPE vramble_ecc_errors_total counter
+vramble_ecc_errors_total{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2",type="corrected"} 3
+vramble_ecc_errors_total{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2",type="uncorrected"} 0
+# HELP vramble_process_memory_used_bytes Device memory used by a process.
+# TYPE vramble_process_memory_used_bytes gauge
+vramble_process_memory_used_bytes{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090",pid="41233",process="python"} 19541262336
+vramble_process_memory_used_bytes{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090",pid="3021",process="Xorg"} 641728512
+vramble_process_memory_used_bytes{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2",pid="52110",process="train.py"} 11811160064
+# HELP vramble_info Static GPU and driver information (always 1).
+# TYPE vramble_info gauge
+vramble_info{gpu="0",uuid="GPU-00000000-1111-2222-3333-444444444444",name="NVIDIA GeForce RTX 3090",driver_version="610.74",cuda_version="13.1"} 1
+vramble_info{gpu="1",uuid="GPU-55555555-6666-7777-8888-999999999999",name="NVIDIA A2",driver_version="610.74",cuda_version="13.1"} 1
+# HELP vramble_last_sample_timestamp_seconds Unix time of the sample being served.
+# TYPE vramble_last_sample_timestamp_seconds gauge
+vramble_last_sample_timestamp_seconds 1795356131
+# HELP vramble_scrape_errors_total Failed attempts to sample the GPUs since start.
+# TYPE vramble_scrape_errors_total counter
+vramble_scrape_errors_total 2

@@ -1,0 +1,7 @@
+---
+source: src/sinks/exporter.rs
+expression: "render(None, &[], 0)"
+---
+# HELP vramble_scrape_errors_total Failed attempts to sample the GPUs since start.
+# TYPE vramble_scrape_errors_total counter
+vramble_scrape_errors_total 0

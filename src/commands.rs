@@ -5,12 +5,12 @@ use std::io::{IsTerminal, Write};
 use std::sync::Arc;
 
 use crate::backend::{self, Backend, BackendOptions};
-use crate::cli::{Cli, ColorChoice, Command, SnapshotArgs, TuiArgs};
+use crate::cli::{Cli, ColorChoice, Command, ServeArgs, SnapshotArgs, TuiArgs};
 use crate::config::Config;
 use crate::logging::LogBuffer;
 use crate::render::{self, RenderOptions};
 use crate::sampler::{self, Sampler};
-use crate::sinks::tui;
+use crate::sinks::{exporter, tui};
 use crate::{Error, Result};
 
 /// True when the command takes over the terminal, so logs must not go to stderr.
@@ -25,7 +25,7 @@ pub fn run(cli: &Cli, out: &mut dyn Write, log: Option<LogBuffer>) -> anyhow::Re
         Some(Command::Check) => check(&opts, out)?,
         None => tui(cli, &TuiArgs::default(), log)?,
         Some(Command::Tui(args)) => tui(cli, args, log)?,
-        Some(Command::Serve(_)) => not_yet("serve", "M3")?,
+        Some(Command::Serve(args)) => serve(cli, args, out)?,
         Some(Command::Record(_)) => not_yet("record", "M4")?,
         Some(Command::Query(_)) => not_yet("query", "M4")?,
     }
@@ -83,6 +83,67 @@ fn tui(cli: &Cli, args: &TuiArgs, log: Option<LogBuffer>) -> anyhow::Result<()> 
     // The input thread may still be blocked reading the terminal; don't wait for it.
     runtime.shutdown_background();
     Ok(())
+}
+
+fn serve(cli: &Cli, args: &ServeArgs, out: &mut dyn Write) -> anyhow::Result<()> {
+    let mut config = Config::load_from_process(cli.global.config.as_deref())?;
+    config.apply_serve_args(args);
+    config.validate()?;
+
+    let backend: Arc<dyn Backend> = Arc::from(backend::open(&cli.global.backend_options())?);
+    let devices = backend.devices()?;
+    if devices.is_empty() {
+        tracing::warn!("no GPUs found; /metrics will only report exporter metrics");
+    }
+
+    // One thread is plenty for a handful of scrapes per minute and keeps RSS low.
+    // NVML calls still run on the blocking pool via the sampler.
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    let interval = config.serve.interval;
+    runtime.block_on(async {
+        let sampler = Sampler::spawn(backend, interval, sampler::GpuFilter::all());
+        let ex = exporter::Exporter::new(devices, sampler.stats(), interval);
+        exporter::serve(
+            config.serve.listen,
+            ex,
+            &sampler,
+            |addr| {
+                // Printed (not logged) so scripts and tests can find a port-0 address.
+                let _ = writeln!(
+                    out,
+                    "vramble serving http://{addr}/metrics every {}",
+                    crate::duration::format(interval)
+                );
+                let _ = out.flush();
+            },
+            shutdown_signal(),
+        )
+        .await
+    })?;
+    tracing::info!("shut down cleanly");
+    Ok(())
+}
+
+/// Resolves on SIGINT or SIGTERM.
+async fn shutdown_signal() {
+    use tokio::signal::unix::{SignalKind, signal};
+    let term = async {
+        match signal(SignalKind::terminate()) {
+            Ok(mut s) => {
+                s.recv().await;
+            }
+            Err(e) => {
+                tracing::warn!(error = %e, "cannot listen for SIGTERM");
+                std::future::pending::<()>().await;
+            }
+        }
+    };
+    tokio::select! {
+        _ = tokio::signal::ctrl_c() => {}
+        _ = term => {}
+    }
 }
 
 fn hostname() -> String {
