@@ -1,0 +1,21 @@
+# Minimal Prometheus config that scrapes vramble.
+#
+# Prometheus installed on the same host: use as is.
+#
+# Prometheus in Docker: the container's "localhost" is not the host, so point
+# the target at host.docker.internal:9393 instead, then (UI at localhost:9091):
+#   vramble serve &
+#   docker run --rm -p 127.0.0.1:9091:9090 --add-host=host.docker.internal:host-gateway \
+#     -v "$PWD/deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro" prom/prometheus
+#
+# For an existing Prometheus, copy the `vramble` job into its scrape_configs.
+
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: vramble
+    # vramble samples every 5s by default; scraping faster gains nothing.
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["localhost:9393"]

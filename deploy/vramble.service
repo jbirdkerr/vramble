@@ -1,0 +1,56 @@
+# vramble Prometheus exporter.
+#
+# Install:
+#   sudo install -m 0755 target/release/vramble /usr/local/bin/vramble
+#   sudo install -m 0644 deploy/vramble.service /etc/systemd/system/vramble.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now vramble
+#   curl -s localhost:9393/healthz
+#
+# Settings: edit ExecStart flags, or put a config file at /etc/vramble/config.toml
+# and add `--config /etc/vramble/config.toml`. On WSL2, enable systemd in
+# /etc/wsl.conf ([boot] systemd=true).
+
+[Unit]
+Description=vramble NVIDIA GPU Prometheus exporter
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/vramble serve --listen 0.0.0.0:9393 --interval 5s
+Restart=on-failure
+RestartSec=5s
+
+# Run as a throwaway user. The video group grants access to /dev/nvidia* on
+# native Linux; on WSL2 the GPU is /dev/dxg, which is world-accessible.
+DynamicUser=yes
+SupplementaryGroups=video
+
+# vramble is read-only: lock everything else down.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+# Process names come from /proc/<pid>/comm of other users' processes.
+ProcSubset=all
+ProtectProc=default
+
+# Guard rails well above the expected ~10-20 MB RSS.
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target
