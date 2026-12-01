@@ -1,8 +1,9 @@
 name: Release
 
-# Pushing a tag like v0.3.0 builds Linux tarballs and publishes a GitHub release.
-# Running the workflow by hand (workflow_dispatch) builds the tarballs as
-# workflow artifacts only, as a dry run.
+# Pushing a tag like v0.3.0 builds Linux tarballs and publishes a GitHub release
+# whose notes are that version's CHANGELOG.md section. Running the workflow by
+# hand (workflow_dispatch) runs the checks and builds the tarballs as workflow
+# artifacts only, as a dry run. The full process is in docs/releasing.md.
 
 on:
   push:
@@ -17,11 +18,11 @@ permissions:
 
 jobs:
   check-version:
-    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Tag matches Cargo.toml version
+        if: github.event_name == 'push'
         run: |
           want="${GITHUB_REF_NAME#v}"
           have="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n1)"
@@ -29,11 +30,13 @@ jobs:
             echo "::error::tag $GITHUB_REF_NAME does not match Cargo.toml version $have; bump Cargo.toml and re-tag"
             exit 1
           fi
+      - name: CHANGELOG.md has notes for this version
+        run: |
+          have="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n1)"
+          scripts/release-notes.sh "$have" > /dev/null
 
   build:
     needs: check-version
-    # Run after check-version on tag pushes; it is skipped on manual runs.
-    if: ${{ !failure() && !cancelled() }}
     name: build (${{ matrix.target }})
     # Build on 22.04 so the binaries need only glibc 2.35, not the newest runner's.
     runs-on: ubuntu-22.04
@@ -91,6 +94,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -99,7 +103,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          scripts/release-notes.sh "${GITHUB_REF_NAME#v}" > notes.md
           gh release create "$GITHUB_REF_NAME" dist/* \
             --repo "$GITHUB_REPOSITORY" \
-            --title "$GITHUB_REF_NAME" \
-            --generate-notes
+            --title "vramble $GITHUB_REF_NAME" \
+            --notes-file notes.md \
+            --verify-tag
