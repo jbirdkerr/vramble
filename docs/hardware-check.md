@@ -1,6 +1,6 @@
 # Manual hardware checklist
 
-CI runs everything against the mock backend. Run these on a real GPU before tagging a release, and note the results below.
+CI runs everything against the mock backend. Run these on a real GPU before tagging a release that touches the backend, dashboard, exporter, recorder or alerts (see [releasing.md](releasing.md)), and note the results below.
 
 ## 1. `snapshot` vs `nvidia-smi` (M1)
 
@@ -64,3 +64,11 @@ Same machine. Release build, `vramble` in a 120×40 tmux pane, run for 11 minute
   - `record` exited 0 on SIGTERM. The WAL was folded back on close, leaving one 20 KB `v.db` for 70 samples.
 - `vramble query --since 10m` reported 70 samples: util 0/56/100/100%, VRAM 6.2–7.3 GiB, temp 38–60°C, power 17–120 W. It listed `ollama` and the `burn` runs, with peak memory `-` because WSL2 has no per-process memory. `--json` returned the same data.
 - Database size: about 0.3 KB per sample on this single-GPU box. The synthetic 24 h test (2 GPUs, 3 processes, 5 s) comes to 3.9 MB, against the 50 MB target.
+
+### 2026-12-01: desktop workstation, WSL2 (v0.2.1)
+
+Release check for v0.2.1. No code changed since v0.2.0, only the version, packaging and docs, so this was a smoke test of the release build rather than the full checklist.
+
+- `vramble --version` printed `vramble 0.2.1`.
+- `check` exited 0: driver 610.74, CUDA 13.3, RTX 5060 Ti, every field available except ECC.
+- Idle `snapshot` matched `nvidia-smi`: 1.8 / 8.0 GiB (1855 / 8151 MiB), 39°C, 13 / 180 W, P3.
