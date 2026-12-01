@@ -23,12 +23,15 @@ On real hardware, an RTX 5060 Ti under a CUDA load (WSL2):
 
 ## Install
 
-Prebuilt tarballs for x86_64 and aarch64 Linux (glibc 2.35+) are attached to each [GitHub release](../../releases):
+Prebuilt tarballs for x86_64 and aarch64 Linux (glibc 2.35+) are attached to each [GitHub release](../../releases), starting with v0.2.1. Each has a `.sha256` file beside it:
 
 ```sh
+sha256sum -c vramble-*-x86_64-unknown-linux-gnu.tar.gz.sha256
 tar xzf vramble-*-x86_64-unknown-linux-gnu.tar.gz
 sudo install -m 0755 vramble-*/vramble /usr/local/bin/vramble
 ```
+
+What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 Or build from source (Rust 1.89+):
 
@@ -196,6 +199,8 @@ vramble --backend mock --mock-seed 42 snapshot  # deterministic random walk
 - [docs/spec.md](docs/spec.md): the original build spec
 - [docs/decisions.md](docs/decisions.md): where and why the build departs from the spec
 - [docs/hardware-check.md](docs/hardware-check.md): the manual real-GPU checklist and its results
+- [docs/releasing.md](docs/releasing.md): versioning and how to cut a release
+- [CHANGELOG.md](CHANGELOG.md): what changed in each release
 
 ## License
 

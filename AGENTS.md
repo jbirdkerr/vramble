@@ -8,6 +8,7 @@ Guidance for AI agents working in this repository. For the user-facing overview,
 - [`docs/spec.md`](docs/spec.md) is the original build spec. It describes intent, not current behavior.
 - Where the build departs from the spec, [`docs/decisions.md`](docs/decisions.md) records what changed and why. Read it before "fixing" something that looks like a spec violation; it is probably deliberate.
 - [`docs/hardware-check.md`](docs/hardware-check.md) is the only record of behavior on a real GPU. CI has no GPU.
+- [`CHANGELOG.md`](CHANGELOG.md) lists user-visible changes per release; [`docs/releasing.md`](docs/releasing.md) is the release process.
 
 ## Project map
 
@@ -32,7 +33,8 @@ Guidance for AI agents working in this repository. For the user-facing overview,
 | `tests/` | End-to-end tests of the binary: `cli.rs`, `serve.rs`, `record.rs`. |
 | `deploy/` | Hardened systemd unit and a Prometheus scrape example. |
 | `scripts/record-tui-gif.sh` | Regenerates `docs/tui.gif` (tmux + asciinema + agg, mock backend). Rerun it after visible TUI changes. |
-| `.github/workflows/release.yml` | Tag `vX.Y.Z` (must equal the `Cargo.toml` version) to publish x86_64/aarch64 Linux tarballs. |
+| `scripts/release-notes.sh` | Prints a version's `CHANGELOG.md` section; the release workflow uses it for the release notes and fails without one. |
+| `.github/workflows/release.yml` | Tag `vX.Y.Z` (must equal the `Cargo.toml` version and have a `CHANGELOG.md` section) to publish x86_64/aarch64 Linux tarballs. Steps are in `docs/releasing.md`. |
 
 ## Architecture rules
 
@@ -54,6 +56,8 @@ These come from the spec and the decisions log. Keep them unless the owner agree
 - **Dependencies:** use current stable crate versions. New dependencies must pass `cargo deny check` (licenses are allowlisted in `deny.toml`; advisories fail the build). If a fix for an advisory needs a newer Rust, raising the MSRV is acceptable. Update `rust-version` in `Cargo.toml` and the MSRV entry in `ci.yml` together, and note it in `docs/decisions.md`.
 - **Metric names are API.** Renaming or removing a Prometheus metric or label breaks users' dashboards, so treat it as a breaking change and call it out.
 - **Database schema changes** bump `SCHEMA_VERSION` in `recorder.rs` and need a migration path for existing databases.
+- **Changelog:** add every user-visible change under `## [Unreleased]` in `CHANGELOG.md` in the same commit, and mark breaking changes (see `docs/releasing.md` for what counts as public API).
+- **Releases** follow `docs/releasing.md`. Bumping the version, tagging and pushing a tag need the owner's go-ahead.
 - **Commits** are small and use conventional messages (`feat(tui): ...`, `fix(exporter): ...`, `docs: ...`). Push only when the owner asks.
 - **Licensing:** the project is MIT OR Apache-2.0.
 
